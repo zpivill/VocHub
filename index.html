@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vocabulary Learning Quiz</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 8px 8px 0 0;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .tab:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .tab.active {
+            background: white;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .content {
+            background: white;
+            border-radius: 0 8px 8px 8px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .word {
+            font-size: 36px;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        .word-type {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            margin-bottom: 30px;
+        }
+        
+        .choices {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .choice {
+            padding: 15px 20px;
+            background: #f5f5f5;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+        
+        .choice:hover {
+            background: #e8e8e8;
+            transform: translateX(5px);
+        }
+        
+        .choice.correct {
+            border-color: #10b981;
+            background: #d1fae5;
+        }
+        
+        .choice.incorrect {
+            border-color: #ef4444;
+            background: #fee2e2;
+        }
+        
+        .feedback {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            min-height: 30px;
+        }
+        
+        .feedback.correct {
+            color: #10b981;
+        }
+        
+        .feedback.incorrect {
+            color: #ef4444;
+        }
+        
+        .next-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .next-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .next-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .score {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 18px;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .history-item {
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .history-item.correct {
+            border-left-color: #10b981;
+        }
+        
+        .history-item.incorrect {
+            border-left-color: #ef4444;
+        }
+        
+        .history-word {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .history-definition {
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .history-result {
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .history-result.correct {
+            color: #10b981;
+        }
+        
+        .history-result.incorrect {
+            color: #ef4444;
+        }
+        
+        .no-history {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('quiz')">Quiz</button>
+            <button class="tab" onclick="switchTab('history')">Past Words</button>
+        </div>
+        
+        <div class="content">
+            <div id="quiz" class="tab-content active">
+                <h1>📚 Vocabulary Quiz</h1>
+                <div class="score">Score: <span id="score">0</span> / <span id="total">0</span></div>
+                <div id="quiz-container"></div>
+            </div>
+            
+            <div id="history" class="tab-content">
+                <h1>📖 Past Words</h1>
+                <div id="history-container">
+                    <div class="no-history">No words learned yet. Start the quiz!</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentWord = null;
+        let answered = false;
+        let score = 0;
+        let total = 0;
+        let history = [];
+        
+        const wordDatabase = [
+            {word:'eloquent',def:'fluent or persuasive in speaking',pos:'adjective'},
+            {word:'benevolent',def:'well meaning and kindly',pos:'adjective'},
+            {word:'ephemeral',def:'lasting for a very short time',pos:'adjective'},
+            {word:'pragmatic',def:'dealing with things sensibly',pos:'adjective'},
+            {word:'ubiquitous',def:'present everywhere',pos:'adjective'},
+            {word:'verbose',def:'using more words than needed',pos:'adjective'},
+            {word:'meticulous',def:'showing great attention to detail',pos:'adjective'},
+            {word:'ambiguous',def:'open to more than one interpretation',pos:'adjective'},
+            {word:'coherent',def:'logical and consistent',pos:'adjective'},
+            {word:'lucid',def:'expressed clearly',pos:'adjective'},
+            {word:'profound',def:'showing deep insight',pos:'adjective'},
+            {word:'tenacious',def:'persistent',pos:'adjective'},
+            {word:'resilient',def:'able to recover quickly',pos:'adjective'},
+            {word:'candid',def:'truthful and straightforward',pos:'adjective'},
+            {word:'skeptical',def:'not easily convinced',pos:'adjective'},
+            {word:'diligent',def:'showing care in work',pos:'adjective'},
+            {word:'frugal',def:'sparing or economical',pos:'adjective'},
+            {word:'prudent',def:'acting with care for future',pos:'adjective'},
+            {word:'adamant',def:'refusing to be persuaded',pos:'adjective'},
+            {word:'austere',def:'severe or strict in manner',pos:'adjective'},
+            {word:'zealous',def:'showing great enthusiasm',pos:'adjective'},
+            {word:'jovial',def:'cheerful and friendly',pos:'adjective'},
+            {word:'somber',def:'dark or gloomy',pos:'adjective'},
+            {word:'tranquil',def:'free from disturbance',pos:'adjective'},
+            {word:'turbulent',def:'characterized by conflict',pos:'adjective'},
+            {word:'obsolete',def:'no longer in use',pos:'adjective'},
+            {word:'innovative',def:'featuring new methods',pos:'adjective'},
+            {word:'conventional',def:'based on what is generally done',pos:'adjective'},
+            {word:'radical',def:'relating to fundamental nature',pos:'adjective'},
+            {word:'moderate',def:'average in degree',pos:'adjective'},
+            {word:'abundant',def:'existing in large quantities',pos:'adjective'},
+            {word:'scarce',def:'insufficient for demand',pos:'adjective'},
+            {word:'pristine',def:'in original condition',pos:'adjective'},
+            {word:'bizarre',def:'very strange',pos:'adjective'},
+            {word:'mundane',def:'lacking interest',pos:'adjective'},
+            {word:'exotic',def:'strikingly unusual',pos:'adjective'},
+            {word:'elaborate',def:'involving many parts',pos:'adjective'},
+            {word:'concise',def:'giving information in few words',pos:'adjective'},
+            {word:'trivial',def:'of little importance',pos:'adjective'},
+            {word:'significant',def:'sufficiently important',pos:'adjective'},
+            {word:'serene',def:'calm and peaceful',pos:'adjective'},
+            {word:'chaotic',def:'in complete confusion',pos:'adjective'},
+            {word:'vast',def:'of very great extent',pos:'adjective'},
+            {word:'volatile',def:'liable to change rapidly',pos:'adjective'},
+            {word:'rigorous',def:'extremely thorough',pos:'adjective'},
+            {word:'lenient',def:'more merciful than expected',pos:'adjective'},
+            {word:'authentic',def:'of undisputed origin',pos:'adjective'},
+            {word:'vivid',def:'producing powerful feelings',pos:'adjective'},
+            {word:'arduous',def:'requiring strenuous effort',pos:'adjective'},
+            {word:'arbitrary',def:'based on random choice',pos:'adjective'},
+            {word:'conspicuous',def:'clearly visible',pos:'adjective'},
+            {word:'dormant',def:'temporarily inactive',pos:'adjective'},
+            {word:'enigmatic',def:'difficult to interpret',pos:'adjective'},
+            {word:'fervent',def:'displaying passionate intensity',pos:'adjective'},
+            {word:'implicit',def:'implied but not expressed',pos:'adjective'},
+            {word:'judicious',def:'having good judgment',pos:'adjective'},
+            {word:'nonchalant',def:'casually calm',pos:'adjective'},
+            {word:'opaque',def:'not transparent',pos:'adjective'},
+            {word:'pensive',def:'engaged in deep thought',pos:'adjective'},
+            {word:'steadfast',def:'firm and unwavering',pos:'adjective'},
+            {word:'tedious',def:'too long or dull',pos:'adjective'},
+            {word:'wary',def:'showing caution',pos:'adjective'},
+            {word:'abate',def:'to become less intense',pos:'verb'},
+            {word:'absolve',def:'to free from blame',pos:'verb'},
+            {word:'abstract',def:'existing as an idea',pos:'adjective'},
+            {word:'acute',def:'showing keen perception',pos:'adjective'},
+            {word:'adept',def:'very skilled',pos:'adjective'},
+            {word:'advocate',def:'to publicly recommend',pos:'verb'},
+            {word:'aesthetic',def:'concerned with beauty',pos:'adjective'},
+            {word:'affable',def:'friendly and easy to talk to',pos:'adjective'},
+            {word:'affluent',def:'having great wealth',pos:'adjective'},
+            {word:'alleviate',def:'to make less severe',pos:'verb'},
+            {word:'allude',def:'to suggest indirectly',pos:'verb'},
+            {word:'aloof',def:'not friendly',pos:'adjective'},
+            {word:'ambivalent',def:'having mixed feelings',pos:'adjective'},
+            {word:'ameliorate',def:'to make better',pos:'verb'},
+            {word:'amiable',def:'having pleasant manner',pos:'adjective'},
+            {word:'analogous',def:'comparable in respects',pos:'adjective'},
+            {word:'animosity',def:'strong hostility',pos:'noun'},
+            {word:'anomaly',def:'deviation from normal',pos:'noun'},
+            {word:'apathy',def:'lack of interest',pos:'noun'},
+            {word:'appease',def:'to pacify by giving in',pos:'verb'},
+            {word:'apprehensive',def:'anxious or fearful',pos:'adjective'},
+            {word:'ardent',def:'enthusiastic',pos:'adjective'},
+            {word:'articulate',def:'expressing clearly',pos:'adjective'},
+            {word:'ascetic',def:'practicing self-discipline',pos:'adjective'},
+            {word:'astute',def:'showing sharp judgment',pos:'adjective'},
+            {word:'audacious',def:'showing bold risk-taking',pos:'adjective'},
+            {word:'augment',def:'to make greater',pos:'verb'},
+            {word:'auspicious',def:'giving sign of success',pos:'adjective'},
+            {word:'aversion',def:'strong dislike',pos:'noun'},
+            {word:'banal',def:'lacking originality',pos:'adjective'},
+            {word:'belligerent',def:'hostile and aggressive',pos:'adjective'},
+            {word:'benign',def:'gentle and kindly',pos:'adjective'},
+            {word:'bolster',def:'to support or strengthen',pos:'verb'},
+            {word:'candor',def:'quality of being honest',pos:'noun'},
+            {word:'capricious',def:'given to sudden mood changes',pos:'adjective'},
+            {word:'caustic',def:'sarcastic in scathing way',pos:'adjective'},
+            {word:'coerce',def:'to persuade by force',pos:'verb'},
+            {word:'cogent',def:'clear and convincing',pos:'adjective'},
+            {word:'collaborate',def:'to work jointly',pos:'verb'},
+            {word:'compelling',def:'evoking interest',pos:'adjective'},
+            {word:'complacent',def:'showing smug satisfaction',pos:'adjective'},
+            {word:'comprehensive',def:'including all elements',pos:'adjective'},
+            {word:'concede',def:'to admit as true',pos:'verb'},
+            {word:'conciliatory',def:'intended to placate',pos:'adjective'},
+            {word:'condone',def:'to accept behavior',pos:'verb'},
+            {word:'conscientious',def:'wishing to do right',pos:'adjective'},
+            {word:'contentious',def:'causing disagreement',pos:'adjective'},
+            {word:'contradict',def:'to deny truth of statement',pos:'verb'},
+            {word:'contrived',def:'deliberately created',pos:'adjective'},
+            {word:'convoluted',def:'extremely complex',pos:'adjective'},
+            {word:'corroborate',def:'to confirm or support',pos:'verb'},
+            {word:'credible',def:'able to be believed',pos:'adjective'},
+            {word:'cryptic',def:'having hidden meaning',pos:'adjective'},
+            {word:'culminate',def:'to reach climax',pos:'verb'},
+            {word:'cynical',def:'believing people motivated by self-interest',pos:'adjective'},
+            {word:'daunt',def:'to make someone afraid',pos:'verb'},
+            {word:'debilitate',def:'to make weak',pos:'verb'},
+            {word:'decadent',def:'characterized by self-indulgence',pos:'adjective'},
+            {word:'deduce',def:'to arrive at by reasoning',pos:'verb'},
+            {word:'defiant',def:'showing resistance',pos:'adjective'},
+            {word:'deliberate',def:'done consciously',pos:'adjective'},
+            {word:'deleterious',def:'causing harm',pos:'adjective'},
+            {word:'denounce',def:'to publicly declare wrong',pos:'verb'},
+            {word:'deplete',def:'to use up resources',pos:'verb'},
+            {word:'deride',def:'to express contempt for',pos:'verb'},
+            {word:'despise',def:'to feel contempt for',pos:'verb'},
+            {word:'deter',def:'to discourage from acting',pos:'verb'},
+            {word:'detrimental',def:'tending to cause harm',pos:'adjective'},
+            {word:'deviate',def:'to depart from course',pos:'verb'},
+            {word:'devious',def:'showing cunning',pos:'adjective'},
+            {word:'devout',def:'having deep religious feeling',pos:'adjective'},
+            {word:'didactic',def:'intended to teach',pos:'adjective'},
+            {word:'diffident',def:'modest or shy',pos:'adjective'},
+            {word:'diligent',def:'showing care and effort',pos:'adjective'},
+            {word:'diplomatic',def:'skilled in dealing with people',pos:'adjective'},
+            {word:'dire',def:'extremely serious',pos:'adjective'},
+            {word:'discern',def:'to perceive or recognize',pos:'verb'},
+            {word:'discreet',def:'careful to avoid attention',pos:'adjective'},
+            {word:'disdain',def:'feeling of contempt',pos:'noun'},
+            {word:'disparage',def:'to regard as unworthy',pos:'verb'},
+            {word:'disparate',def:'essentially different',pos:'adjective'},
+            {word:'dispassionate',def:'not influenced by emotion',pos:'adjective'},
+            {word:'dispel',def:'to make disappear',pos:'verb'},
+            {word:'disseminate',def:'to spread widely',pos:'verb'},
+            {word:'dissent',def:'to hold different opinion',pos:'verb'},
+            {word:'dissuade',def:'to persuade not to take action',pos:'verb'},
+            {word:'diverse',def:'showing great variety',pos:'adjective'},
+            {word:'divulge',def:'to make known',pos:'verb'},
+            {word:'docile',def:'ready to accept control',pos:'adjective'},
+            {word:'dogmatic',def:'inclined to lay down principles',pos:'adjective'},
+            {word:'dubious',def:'hesitating or doubting',pos:'adjective'},
+            {word:'eccentric',def:'unconventional and unusual',pos:'adjective'},
+            {word:'elated',def:'extremely happy',pos:'adjective'},
+            {word:'eloquent',def:'fluent and persuasive',pos:'adjective'},
+            {word:'elusive',def:'difficult to find or catch',pos:'adjective'},
+            {word:'eminent',def:'famous and respected',pos:'adjective'},
+            {word:'emphatic',def:'showing strong feeling',pos:'adjective'},
+            {word:'endorse',def:'to declare public approval',pos:'verb'},
+            {word:'enhance',def:'to improve quality',pos:'verb'},
+            {word:'enigma',def:'something mysterious',pos:'noun'},
+            {word:'ephemeral',def:'lasting very short time',pos:'adjective'},
+            {word:'equitable',def:'fair and impartial',pos:'adjective'},
+            {word:'eradicate',def:'to destroy completely',pos:'verb'},
+            {word:'erratic',def:'unpredictable',pos:'adjective'},
+            {word:'esoteric',def:'understood by few',pos:'adjective'},
+            {word:'evoke',def:'to bring feeling to mind',pos:'verb'},
+            {word:'exacerbate',def:'to make worse',pos:'verb'},
+            {word:'exemplary',def:'serving as desirable model',pos:'adjective'},
+            {word:'exhaustive',def:'examining all elements',pos:'adjective'},
+            {word:'expedite',def:'to make happen sooner',pos:'verb'},
+            {word:'exploit',def:'to use selfishly',pos:'verb'},
+            {word:'extol',def:'to praise enthusiastically',pos:'verb'},
+            {word:'exuberant',def:'filled with energy',pos:'adjective'},
+            {word:'facilitate',def:'to make easier',pos:'verb'},
+            {word:'fallacy',def:'mistaken belief',pos:'noun'},
+            {word:'fastidious',def:'very attentive to detail',pos:'adjective'},
+            {word:'feasible',def:'possible to do easily',pos:'adjective'},
+            {word:'fickle',def:'changing frequently',pos:'adjective'},
+            {word:'florid',def:'elaborately decorated',pos:'adjective'},
+            {word:'fluctuate',def:'to rise and fall irregularly',pos:'verb'},
+            {word:'fortuitous',def:'happening by chance',pos:'adjective'},
+            {word:'frivolous',def:'not having serious purpose',pos:'adjective'},
+            {word:'frugal',def:'economical with money',pos:'adjective'},
+            {word:'futile',def:'incapable of producing result',pos:'adjective'},
+            {word:'generous',def:'showing readiness to give',pos:'adjective'},
+            {word:'gregarious',def:'fond of company',pos:'adjective'},
+            {word:'hamper',def:'to hinder or impede',pos:'verb'},
+            {word:'haughty',def:'arrogantly superior',pos:'adjective'},
+            {word:'hedonistic',def:'engaged in pursuit of pleasure',pos:'adjective'},
+            {word:'heterogeneous',def:'diverse in character',pos:'adjective'},
+            {word:'hinder',def:'to create difficulties',pos:'verb'},
+            {word:'homogeneous',def:'of same kind',pos:'adjective'},
+            {word:'hypothetical',def:'based on hypothesis',pos:'adjective'},
+            {word:'ideology',def:'system of ideas',pos:'noun'},
+            {word:'immutable',def:'unchanging over time',pos:'adjective'},
+            {word:'impartial',def:'treating all equally',pos:'adjective'},
+            {word:'impeccable',def:'in accordance with standards',pos:'adjective'},
+            {word:'impede',def:'to delay or prevent',pos:'verb'},
+            {word:'imperative',def:'of vital importance',pos:'adjective'},
+            {word:'impertinent',def:'not showing proper respect',pos:'adjective'},
+            {word:'impetuous',def:'acting without forethought',pos:'adjective'},
+            {word:'implement',def:'to put into effect',pos:'verb'},
+            {word:'implicit',def:'suggested though not stated',pos:'adjective'},
+            {word:'impromptu',def:'done without preparation',pos:'adjective'},
+            {word:'inadvertent',def:'not resulting from intention',pos:'adjective'},
+            {word:'incessant',def:'continuing without pause',pos:'adjective'},
+            {word:'incite',def:'to encourage violent behavior',pos:'verb'},
+            {word:'inclination',def:'tendency to do something',pos:'noun'},
+            {word:'incongruous',def:'not in harmony',pos:'adjective'},
+            {word:'indifferent',def:'having no interest',pos:'adjective'},
+            {word:'indigenous',def:'originating in a place',pos:'adjective'},
+            {word:'indignant',def:'feeling anger at injustice',pos:'adjective'},
+            {word:'induce',def:'to succeed in persuading',pos:'verb'},
+            {word:'indulgent',def:'having tendency to be lenient',pos:'adjective'},
+            {word:'ineffable',def:'too great to be expressed',pos:'adjective'},
+            {word:'inept',def:'having no skill',pos:'adjective'},
+            {word:'inert',def:'lacking ability to move',pos:'adjective'},
+            {word:'inevitable',def:'certain to happen',pos:'adjective'},
+            {word:'inexorable',def:'impossible to stop',pos:'adjective'},
+            {word:'infamous',def:'well known for bad quality',pos:'adjective'},
+            {word:'infer',def:'to deduce from evidence',pos:'verb'},
+            {word:'ingenious',def:'clever and inventive',pos:'adjective'},
+            {word:'ingenuous',def:'innocent and unsuspecting',pos:'adjective'},
+            {word:'inherent',def:'existing as permanent attribute',pos:'adjective'},
+            {word:'inhibit',def:'to hinder or restrain',pos:'verb'},
+            {word:'innate',def:'inborn or natural',pos:'adjective'},
+            {word:'innocuous',def:'not harmful',pos:'adjective'},
+            {word:'innovate',def:'to make changes',pos:'verb'},
+            {word:'insidious',def:'proceeding in subtle way',pos:'adjective'},
+            {word:'insinuate',def:'to suggest indirectly',pos:'verb'},
+            {word:'insipid',def:'lacking flavor or interest',pos:'adjective'},
+            {word:'insolent',def:'showing rude disrespect',pos:'adjective'},
+            {word:'instigate',def:'to bring about by incitement',pos:'verb'},
+            {word:'insular',def:'ignorant of cultures outside own',pos:'adjective'},
+            {word:'intangible',def:'unable to be touched',pos:'adjective'},
+            {word:'integral',def:'necessary to make whole',pos:'adjective'},
+            {word:'integrity',def:'quality of being honest',pos:'noun'},
+            {word:'intermittent',def:'occurring at irregular intervals',pos:'adjective'},
+            {word:'intrepid',def:'fearless and adventurous',pos:'adjective'},
+            {word:'intricate',def:'very complicated',pos:'adjective'},
+            {word:'intrinsic',def:'belonging naturally',pos:'adjective'},
+            {word:'intuitive',def:'using intuition rather than reasoning',pos:'adjective'},
+            {word:'invalidate',def:'to make legally void',pos:'verb'},
+            {word:'invariably',def:'in every case',pos:'adverb'},
+            {word:'ironic',def:'using words to mean opposite',pos:'adjective'},
+            {word:'irrevocable',def:'not able to be changed',pos:'adjective'},
+            {word:'lackluster',def:'lacking vitality',pos:'adjective'},
+            {word:'lament',def:'to express sorrow',pos:'verb'},
+            {word:'languid',def:'displaying little effort',pos:'adjective'},
+            {word:'latent',def:'existing but not yet developed',pos:'adjective'},
+            {word:'laudable',def:'deserving praise',pos:'adjective'},
+            {word:'lavish',def:'spending generously',pos:'adjective'},
+            {word:'lethargic',def:'affected by lethargy',pos:'adjective'},
+            {word:'levity',def:'treatment of serious matter',pos:'noun'},
+            {word:'lucrative',def:'producing great profit',pos:'adjective'},
+            {word:'magnanimous',def:'generous or forgiving',pos:'adjective'},
+            {word:'malicious',def:'intending to do harm',pos:'adjective'},
+            {word:'malleable',def:'easily influenced',pos:'adjective'},
+            {word:'meager',def:'lacking in quantity',pos:'adjective'},
+            {word:'melancholy',def:'deep sadness',pos:'noun'},
+            {word:'meticulous',def:'showing great attention',pos:'adjective'},
+            {word:'mitigate',def:'to make less severe',pos:'verb'},
+            {word:'modest',def:'unassuming in estimation',pos:'adjective'},
+            {word:'mundane',def:'lacking interest',pos:'adjective'},
+            {word:'myriad',def:'countless or very great number',pos:'adjective'},
+            {word:'naive',def:'showing lack of experience',pos:'adjective'},
+            {word:'negligent',def:'failing to take proper care',pos:'adjective'},
+            {word:'nonchalant',def:'casually calm and relaxed',pos:'adjective'},
+            {word:'nostalgia',def:'sentimental longing for past',pos:'noun'},
+            {word:'notorious',def:'famous for bad reason',pos:'adjective'},
+            {word:'novel',def:'new or unusual',pos:'adjective'},
+            {word:'nuance',def:'subtle difference',pos:'noun'},
+            {word:'nullify',def:'to make legally invalid',pos:'verb'},
+            {word:'oblivious',def:'not aware of surroundings',pos:'adjective'},
+            {word:'obscure',def:'not clearly expressed',pos:'adjective'},
+            {word:'obsolete',def:'no longer in use',pos:'adjective'},
+            {word:'obstinate',def:'stubbornly refusing to change',pos:'adjective'},
+            {word:'ominous',def:'giving impression of misfortune',pos:'adjective'},
+            {word:'opulent',def:'ostentatiously wealthy',pos:'adjective'},
+            {word:'orthodox',def:'following accepted norms',pos:'adjective'},
+            {word:'ostensible',def:'stated but not genuine',pos:'adjective'},
+            {word:'ostentatious',def:'characterized by pretentious display',pos:'adjective'},
+            {word:'paradox',def:'seemingly contradictory statement',pos:'noun'},
+            {word:'paramount',def:'more important than others',pos:'adjective'},
+            {word:'perceptive',def:'having sensitive insight',pos:'adjective'},
+            {word:'perfunctory',def:'carried out with minimum effort',pos:'adjective'},
+            {word:'perpetual',def:'never ending',pos:'adjective'},
+            {word:'pervasive',def:'spreading widely',pos:'adjective'},
+            {word:'petulant',def:'childishly sulky',pos:'adjective'},
+            {word:'philanthropy',def:'desire to promote welfare',pos:'noun'},
+            {word:'pious',def:'devoutly religious',pos:'adjective'},
+            {word:'placate',def:'to make less angry',pos:'verb'},
+            {word:'plausible',def:'seeming reasonable',pos:'adjective'},
+            {word:'plethora',def:'large or excessive amount',pos:'noun'},
+            {word:'poignant',def:'evoking sadness',pos:'adjective'},
+            {word:'pragmatic',def:'dealing with things realistically',pos:'adjective'},
+            {word:'precarious',def:'not securely held',pos:'adjective'},
+            {word:'precedent',def:'earlier event as example',pos:'noun'},
+            {word:'preclude',def:'to prevent from happening',pos:'verb'},
+            {word:'precocious',def:'developed earlier than usual',pos:'adjective'},
+            {word:'predisposed',def:'inclined beforehand',pos:'adjective'},
+            {word:'predominant',def:'present as strongest element',pos:'adjective'},
+            {word:'preeminent',def:'surpassing all others',pos:'adjective'},
+            {word:'prevalent',def:'widespread in area',pos:'adjective'},
+            {word:'procrastinate',def:'to delay or postpone',pos:'verb'},
+            {word:'profound',def:'very great or intense',pos:'adjective'},
+            {word:'profuse',def:'abundant or lavish',pos:'adjective'},
+            {word:'prohibit',def:'to formally forbid',pos:'verb'},
+            {word:'proliferate',def:'to increase rapidly',pos:'verb'},
+            {word:'prolific',def:'producing much output',pos:'adjective'},
+            {word:'prominent',def:'important or famous',pos:'adjective'},
+            {word:'propensity',def:'inclination or tendency',pos:'noun'},
+            {word:'prosper',def:'to succeed or flourish',pos:'verb'},
+            {word:'provocative',def:'causing anger or interest',pos:'adjective'},
+            {word:'prudent',def:'acting with care',pos:'adjective'},
+            {word:'quintessential',def:'representing perfect example',pos:'adjective'},
+            {word:'rampant',def:'flourishing or spreading',pos:'adjective'},
+            {word:'ratify',def:'to give formal consent',pos:'verb'},
+            {word:'reciprocate',def:'to respond to action',pos:'verb'},
+            {word:'reclusive',def:'avoiding company of others',pos:'adjective'},
+            {word:'reconcile',def:'to restore friendly relations',pos:'verb'},
+            {word:'redundant',def:'no longer needed',pos:'adjective'},
+            {word:'refute',def:'to prove statement wrong',pos:'verb'},
+            {word:'relegate',def:'to assign to inferior position',pos:'verb'},
+            {word:'relentless',def:'unceasingly intense',pos:'adjective'},
+            {word:'relinquish',def:'to voluntarily give up',pos:'verb'},
+            {word:'reluctant',def:'unwilling and hesitant',pos:'adjective'},
+            {word:'remedial',def:'giving or intended as remedy',pos:'adjective'},
+            {word:'reminisce',def:'to indulge in enjoyable memories',pos:'verb'},
+            {word:'remorse',def:'deep regret for wrongdoing',pos:'noun'},
+            {word:'renounce',def:'to formally declare abandonment',pos:'verb'},
+            {word:'reprehensible',def:'deserving condemnation',pos:'adjective'},
+            {word:'reprimand',def:'to rebuke formally',pos:'verb'},
+            {word:'reproach',def:'to express disapproval',pos:'verb'},
+            {word:'repudiate',def:'to refuse to accept',pos:'verb'},
+            {word:'rescind',def:'to revoke or cancel',pos:'verb'},
+            {word:'resilient',def:'able to recover quickly',pos:'adjective'},
+            {word:'resolute',def:'admirably determined',pos:'adjective'},
+            {word:'resonate',def:'to produce strong feeling',pos:'verb'},
+            {word:'respite',def:'short period of rest',pos:'noun'},
+            {word:'reticent',def:'not revealing thoughts',pos:'adjective'},
+            {word:'reverent',def:'feeling deep respect',pos:'adjective'},
+            {word:'revere',def:'to feel deep respect for',pos:'verb'},
+            {word:'rhetoric',def:'art of effective speaking',pos:'noun'},
+            {word:'rigorous',def:'extremely thorough',pos:'adjective'},
+            {word:'robust',def:'strong and healthy',pos:'adjective'},
+            {word:'rudimentary',def:'involving basic principles',pos:'adjective'},
+            {word:'sagacious',def:'having good judgment',pos:'adjective'},
+            {word:'salient',def:'most noticeable or important',pos:'adjective'},
+            {word:'sanction',def:'to give official permission',pos:'verb'},
+            {word:'sanctuary',def:'place of refuge',pos:'noun'},
+            {word:'sanguine',def:'optimistic or positive',pos:'adjective'},
+            {word:'sardonic',def:'grimly mocking',pos:'adjective'},
+            {word:'satirical',def:'using humor to criticize',pos:'adjective'},
+            {word:'scrupulous',def:'very careful and thorough',pos:'adjective'},
+            {word:'scrutinize',def:'to examine closely',pos:'verb'},
+            {word:'seclude',def:'to keep away from others',pos:'verb'},
+            {word:'shrewd',def:'having sharp judgment',pos:'adjective'},
+            {word:'skeptical',def:'not easily convinced',pos:'adjective'},
+            {word:'solace',def:'comfort in distress',pos:'noun'},
+            {word:'solemn',def:'formal and dignified',pos:'adjective'},
+            {word:'solicit',def:'to ask for or obtain',pos:'verb'},
+            {word:'somber',def:'dark or dull in color',pos:'adjective'},
+            {word:'sporadic',def:'occurring at irregular intervals',pos:'adjective'},
+            {word:'spurious',def:'not genuine or authentic',pos:'adjective'},
+            {word:'squander',def:'to waste recklessly',pos:'verb'},
+            {word:'stagnant',def:'showing no activity',pos:'adjective'},
+            {word:'staunch',def:'very loyal and committed',pos:'adjective'},
+            {word:'steadfast',def:'resolutely firm',pos:'adjective'},
+            {word:'stereotype',def:'widely held but fixed image',pos:'noun'},
+            {word:'stigma',def:'mark of disgrace',pos:'noun'},
+            {word:'stipulate',def:'to demand as part of agreement',pos:'verb'},
+            {word:'stoic',def:'enduring pain without complaint',pos:'adjective'},
+            {word:'stringent',def:'strict and demanding',pos:'adjective'},
+            {word:'strive',def:'to make great efforts',pos:'verb'},
+            {word:'stupefy',def:'to make unable to think',pos:'verb'},
+            {word:'subdue',def:'to overcome or bring under control',pos:'verb'},
+            {word:'subjective',def:'based on personal feelings',pos:'adjective'},
+            {word:'sublime',def:'of very great excellence',pos:'adjective'},
+            {word:'subordinate',def:'lower in rank',pos:'adjective'},
+            {word:'subsequent',def:'coming after something',pos:'adjective'},
+            {word:'subside',def:'to become less intense',pos:'verb'},
+            {word:'substantiate',def:'to provide evidence for',pos:'verb'},
+            {word:'subtle',def:'so delicate as to be difficult to detect',pos:'adjective'},
+            {word:'subvert',def:'to undermine authority',pos:'verb'},
+            {word:'succinct',def:'briefly and clearly expressed',pos:'adjective'},
+            {word:'suffice',def:'to be enough',pos:'verb'},
+            {word:'superfluous',def:'unnecessary or excessive',pos:'adjective'},
+            {word:'supplant',def:'to supersede and replace',pos:'verb'},
+            {word:'suppress',def:'to forcibly put an end to',pos:'verb'},
+            {word:'surmise',def:'to suppose without proof',pos:'verb'},
+            {word:'surpass',def:'to exceed or be greater than',pos:'verb'},
+            {word:'susceptible',def:'likely to be influenced',pos:'adjective'},
+            {word:'sustain',def:'to cause to continue',pos:'verb'},
+            {word:'tacit',def:'understood without being stated',pos:'adjective'},
+            {word:'taciturn',def:'reserved or uncommunicative',pos:'adjective'},
+            {word:'tangible',def:'perceptible by touch',pos:'adjective'},
+            {word:'tedious',def:'too long or dull',pos:'adjective'},
+            {word:'tenacious',def:'tending to keep firm hold',pos:'adjective'},
+            {word:'tentative',def:'not certain or fixed',pos:'adjective'},
+            {word:'terminate',def:'to bring to an end',pos:'verb'},
+            {word:'terse',def:'sparing in use of words',pos:'adjective'},
+            {word:'thwart',def:'to prevent from accomplishing',pos:'verb'},
+            {word:'timid',def:'showing lack of courage',pos:'adjective'},
+            {word:'tolerate',def:'to allow without protest',pos:'verb'},
+            {word:'tranquil',def:'free from disturbance',pos:'adjective'},
+            {word:'transcend',def:'to be or go beyond limits',pos:'verb'},
+            {word:'transient',def:'lasting only for short time',pos:'adjective'},
+            {word:'transparent',def:'easy to perceive or detect',pos:'adjective'},
+            {word:'trivial',def:'of little value',pos:'adjective'},
+            {word:'turbulent',def:'characterized by conflict',pos:'adjective'},
+            {word:'ubiquitous',def:'present everywhere',pos:'adjective'},
+            {word:'ulterior',def:'existing beyond what is obvious',pos:'adjective'},
+            {word:'ultimate',def:'being the best or most extreme',pos:'adjective'},
+            {word:'unanimous',def:'fully in agreement',pos:'adjective'},
+            {word:'undermine',def:'to damage or weaken',pos:'verb'},
+            {word:'universal',def:'relating to all',pos:'adjective'},
+            {word:'unprecedented',def:'never done before',pos:'adjective'},
+            {word:'unscrupulous',def:'having no moral principles',pos:'adjective'},
+            {word:'unwavering',def:'steady or resolute',pos:'adjective'},
+            {word:'uphold',def:'to confirm or support',pos:'verb'},
+            {word:'usurp',def:'to take illegally',pos:'verb'},
+            {word:'utopia',def:'imagined perfect place',pos:'noun'},
+            {word:'validate',def:'to check or prove validity',pos:'verb'},
+            {word:'venerate',def:'to regard with great respect',pos:'verb'},
+            {word:'verbose',def:'using more words than needed',pos:'adjective'},
+            {word:'verify',def:'to make sure something is true',pos:'verb'},
+            {word:'versatile',def:'able to adapt to many functions',pos:'adjective'},
+            {word:'vex',def:'to make annoyed or worried',pos:'verb'},
+            {word:'viable',def:'capable of working successfully',pos:'adjective'},
+            {word:'vigorous',def:'strong and active',pos:'adjective'},
+            {word:'vindicate',def:'to clear of blame',pos:'verb'},
+            {word:'virtuoso',def:'person highly skilled',pos:'noun'},
+            {word:'virulent',def:'extremely severe or harmful',pos:'adjective'},
+            {word:'vivacious',def:'attractively lively',pos:'adjective'},
+            {word:'volatile',def:'liable to change rapidly',pos:'adjective'},
+            {word:'vulnerable',def:'exposed to being attacked',pos:'adjective'},
+            {word:'wary',def:'feeling cautious about danger',pos:'adjective'},
+            {word:'whimsical',def:'playfully quaint or fanciful',pos:'adjective'},
+            {word:'wither',def:'to become dry and shriveled',pos:'verb'},
+            {word:'zealous',def:'having great energy',pos:'adjective'}
+        ];
+        
+        let usedWords = [];
+        
+        function getRandomWord() {
+            if (usedWords.length === wordDatabase.length) {
+                usedWords = [];
+            }
+            
+            const availableWords = wordDatabase.filter(w => !usedWords.some(used => used.word === w.word));
+            const selected = availableWords[Math.floor(Math.random() * availableWords.length)];
+            usedWords.push(selected);
+            
+            return selected;
+        }
+        
+        function shuffle(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+        
+        function generateChoices(correctDef) {
+            const choices = [correctDef];
+            const otherWords = wordDatabase.filter(w => w.def !== correctDef);
+            
+            while (choices.length < 4) {
+                const randomWord = otherWords[Math.floor(Math.random() * otherWords.length)];
+                if (!choices.includes(randomWord.def)) {
+                    choices.push(randomWord.def);
+                }
+            }
+            
+            return shuffle(choices);
+        }
+        
+        function loadNewWord() {
+            answered = false;
+            const wordData = getRandomWord();
+            
+            currentWord = {
+                word: wordData.word,
+                definition: wordData.def,
+                partOfSpeech: wordData.pos,
+                choices: generateChoices(wordData.def)
+            };
+            
+            displayQuestion();
+        }
+        
+        function displayQuestion() {
+            const container = document.getElementById('quiz-container');
+            
+            container.innerHTML = `
+                <div class="word">${currentWord.word}</div>
+                <div class="word-type">(${currentWord.partOfSpeech})</div>
+                <div class="choices">
+                    ${currentWord.choices.map((choice, index) => `
+                        <div class="choice" onclick="selectChoice(${index})" data-index="${index}">
+                            ${choice}
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="feedback" id="feedback"></div>
+                <button class="next-btn" onclick="nextQuestion()" disabled>Next Word</button>
+            `;
+        }
+        
+        function selectChoice(index) {
+            if (answered) return;
+            
+            answered = true;
+            total++;
+            
+            const choices = document.querySelectorAll('.choice');
+            const selectedChoice = choices[index];
+            const feedback = document.getElementById('feedback');
+            const nextBtn = document.querySelector('.next-btn');
+            
+            const isCorrect = currentWord.choices[index] === currentWord.definition;
+            
+            if (isCorrect) {
+                selectedChoice.classList.add('correct');
+                feedback.textContent = '✓ Correct!';
+                feedback.className = 'feedback correct';
+                score++;
+            } else {
+                selectedChoice.classList.add('incorrect');
+                feedback.textContent = '✗ Incorrect';
+                feedback.className = 'feedback incorrect';
+                
+                choices.forEach((choice, i) => {
+                    if (currentWord.choices[i] === currentWord.definition) {
+                        choice.classList.add('correct');
+                    }
+                });
+            }
+            
+            history.unshift({
+                word: currentWord.word,
+                partOfSpeech: currentWord.partOfSpeech,
+                definition: currentWord.definition,
+                correct: isCorrect,
+                userAnswer: currentWord.choices[index]
+            });
+            
+            updateScore();
+            nextBtn.disabled = false;
+            
+            choices.forEach(choice => {
+                choice.style.cursor = 'default';
+                choice.onclick = null;
+            });
+        }
+        
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('total').textContent = total;
+        }
+        
+        function nextQuestion() {
+            loadNewWord();
+        }
+        
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+            
+            if (tabName === 'history') {
+                displayHistory();
+            }
+        }
+        
+        function displayHistory() {
+            const container = document.getElementById('history-container');
+            
+            if (history.length === 0) {
+                container.innerHTML = '<div class="no-history">No words learned yet. Start the quiz!</div>';
+                return;
+            }
+            
+            container.innerHTML = `
+                <div class="history-list">
+                    ${history.map(item => `
+                        <div class="history-item ${item.correct ? 'correct' : 'incorrect'}">
+                            <div class="history-word">${item.word}</div>
+                            <div class="word-type">(${item.partOfSpeech})</div>
+                            <div class="history-definition"><strong>Definition:</strong> ${item.definition}</div>
+                            ${!item.correct ? `<div class="history-definition"><strong>Your answer:</strong> ${item.userAnswer}</div>` : ''}
+                            <div class="history-result ${item.correct ? 'correct' : 'incorrect'}">
+                                ${item.correct ? '✓ Correct' : '✗ Incorrect'}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+        
+        loadNewWord();
+    </script>
+</body>
+</html>
